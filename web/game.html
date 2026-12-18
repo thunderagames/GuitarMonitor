@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GuitarScope · Arena de pruebas</title>
+  <link rel="stylesheet" href="/game.css">
+</head>
+<body>
+  <div class="game-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">♪</span>
+        <div>
+          <h1>GuitarScope Arena</h1>
+          <p>Prueba de intervalo → acción · Phaser 3</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div id="connection" class="pill">Conectando...</div>
+        <a class="btn" href="/">Visor</a>
+      </div>
+    </header>
+
+    <main class="game-layout">
+      <section class="stage-wrap">
+        <div id="game-root"></div>
+        <div class="stage-hint">
+          <span><b>Desplazamiento:</b> notas Mover izq/der</span>
+          <span><b>Acciones:</b> notas o panel Comandos</span>
+          <span><b>Bordes:</b> rebote</span>
+          <span><b>Reiniciar:</b> R</span>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <section class="panel-section">
+          <h2>Escala y raíz</h2>
+          <label class="field"><span>Escala</span><select id="scale"></select></label>
+          <label class="field"><span>Raíz (MIDI)</span><select id="root"></select></label>
+          <div class="mode-row">
+            <button id="mode-simulate" class="btn primary" type="button">Simulación</button>
+            <button id="mode-guitar" class="btn" type="button">Guitarra</button>
+          </div>
+          <div id="mode-status" class="muted">Cargando...</div>
+        </section>
+
+        <section class="panel-section">
+          <h2>Nota detectada</h2>
+          <div id="note-readout" class="note-readout">—</div>
+          <div id="interval-readout" class="muted">Toca una nota de la escala.</div>
+          <div id="action-readout" class="action-readout">Acción: —</div>
+        </section>
+
+        <section class="panel-section">
+          <h2>Comandos</h2>
+          <div id="command-list" class="command-list"></div>
+          <div class="mode-row">
+            <button id="clear-assignments" class="btn" type="button">Limpiar asignaciones</button>
+          </div>
+          <div id="assignment-status" class="muted">Toca una acción y luego una nota de la escala.</div>
+          <p class="hint">
+            La nota asignada debe pertenecer a la escala seleccionada. Si cambias de escala o raíz,
+            las asignaciones que dejen de ser válidas se eliminan.
+          </p>
+        </section>
+
+        <section class="panel-section">
+          <h2>Salto</h2>
+          <label class="field"><span>Modo</span>
+            <select id="jump-mode">
+              <option value="duration">Duración de nota</option>
+              <option value="fixed">Fijo</option>
+            </select>
+          </label>
+          <div class="field"><span>Altura fija: <b id="fixed-height-val">152</b> px</span>
+            <input id="fixed-height" type="range" min="20" max="280" step="1" value="152">
+          </div>
+          <div class="field"><span>Altura inicial (duración): <b id="min-height-val">40</b> px</span>
+            <input id="min-height" type="range" min="10" max="220" step="1" value="40">
+          </div>
+          <div class="field"><span>Altura máxima (duración): <b id="max-height-val">160</b> px</span>
+            <input id="max-height" type="range" min="20" max="320" step="1" value="160">
+          </div>
+          <div class="field"><span>Sostén hasta máximo: <b id="full-hold-val">0.30</b> s</span>
+            <input id="full-hold" type="range" min="0.05" max="0.8" step="0.01" value="0.3">
+          </div>
+          <div id="jump-readout" class="jump-readout">Sin salto activo.</div>
+          <p class="hint">
+            En modo Duración, el note_on salta con la altura inicial y el sostén sube hacia la máxima;
+            el note_off corta el salto. En simulación, usa la duración de nota del teclado.
+            El detector añade su hold al final de la nota. Si no llega el note_off,
+            el salto se cierra con un límite de tiempo para no dejarlo colgado.
+          </p>
+        </section>
+
+        <section class="panel-section">
+          <h2>Teclado cromático</h2>
+          <div id="keyboard" class="keyboard"></div>
+          <div class="field"><span>Duración de nota (simulación): <b id="sim-duration-val">400</b> ms</span>
+            <input id="sim-duration" type="range" min="50" max="800" step="10" value="400">
+          </div>
+          <div class="mode-row">
+            <button class="btn small" type="button" data-sim-duration="120">Corto 120ms</button>
+            <button class="btn small" type="button" data-sim-duration="350">Medio 350ms</button>
+            <button class="btn small" type="button" data-sim-duration="700">Largo 700ms</button>
+          </div>
+          <p class="hint">
+            En simulación, cada nota usa esta duración. En modo guitarra, la duración real la controla el instrumento
+            en el modo Salto “Duración de nota”.
+          </p>
+        </section>
+
+        <section class="panel-section">
+          <h2>Registro de acciones</h2>
+          <div id="action-log" class="action-log"><div id="action-empty" class="hint">Todavía no hay notas.</div></div>
+        </section>
+
+        <section class="panel-section legend">
+          <h2>Mapa de acciones</h2>
+          <div class="legend-grid">
+            <span><i class="dot jump"></i>Grados 0, 5, 10… · Saltar</span>
+            <span><i class="dot dash"></i>Grados 1, 6, 11… · Dash</span>
+            <span><i class="dot double"></i>Grados 2, 7, 12… · Doble salto (en el aire)</span>
+            <span><i class="dot left"></i>Grados 3, 8, 13… · Mover izquierda (~29 px)</span>
+            <span><i class="dot right"></i>Grados 4, 9, 14… · Mover derecha (~29 px)</span>
+          </div>
+          <p class="hint">
+            <b>Combo:</b> toca 3 notas ascendentes distintas en menos de 2.5 s para “Impulso”.
+            El detector es monofónico: las combinaciones son secuencias, no acordes.
+          </p>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="/vendor/phaser.min.js"></script>
+  <script src="/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GuitarScope — visor de guitarra</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">♪</span>
+        <div>
+          <h1>GuitarScope</h1>
+          <p>Visor de notas y API local</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div id="status" class="pill">Conectando...</div>
+        <a class="btn" href="/game">Arena Phaser</a>
+        <button id="toggle" class="btn primary">Iniciar</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel monitor">
+        <div class="note-card">
+          <div class="note-top">
+            <div>
+              <div id="note-state" class="note-state">Conectando</div>
+              <div id="note-name" class="note-name">—</div>
+            </div>
+            <div id="note-meta" class="note-meta">Sin señal</div>
+          </div>
+
+          <div class="cents-wrap">
+            <div class="cents-scale"><span>-50</span><span>-25</span><span>0</span><span>+25</span><span>+50</span></div>
+            <div class="cents-track">
+              <div id="cents-fill" class="cents-fill"></div>
+              <div id="cents-needle" class="cents-needle"></div>
+            </div>
+          </div>
+
+          <div class="metric-grid">
+            <div class="metric"><span>MIDI</span><strong id="midi">—</strong></div>
+            <div class="metric"><span>Frecuencia</span><strong id="freq">—</strong></div>
+            <div class="metric"><span>Céntimos</span><strong id="cents">—</strong></div>
+            <div class="metric"><span>Confianza</span><strong id="confidence">—</strong></div>
+          </div>
+        </div>
+
+        <div class="meters">
+          <div class="meter">
+            <div class="meter-head"><span>Nivel (RMS)</span><span id="rms-text">— dB</span></div>
+            <div class="meter-track">
+              <div id="rms-fill" class="meter-fill"></div>
+              <div id="gate-line" class="gate-line"></div>
+            </div>
+            <div class="meter-foot"><span>-60 dBFS</span><span id="gate-text">gate —</span><span>0 dBFS</span></div>
+          </div>
+          <div class="meter">
+            <div class="meter-head"><span>Claridad / confianza</span><span id="conf-text">—</span></div>
+            <div class="meter-track small"><div id="conf-fill" class="meter-fill conf"></div></div>
+          </div>
+        </div>
+
+        <div class="canvas-card">
+          <div class="canvas-head"><span>Osciloscopio</span><span id="wave-info">—</span></div>
+          <canvas id="waveform"></canvas>
+        </div>
+
+        <div class="canvas-card">
+          <div class="canvas-head"><span>Espectro 0–2 kHz</span><span id="spec-info">—</span></div>
+          <canvas id="spectrum"></canvas>
+        </div>
+
+        <div class="history-card">
+          <div class="canvas-head"><span>Historial de notas</span><span id="engine-info">—</span></div>
+          <div id="history" class="history"></div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="panel">
+          <h2>Entrada</h2>
+
+          <label class="field"><span>Fuente</span>
+            <select id="source">
+              <option value="audio">Audio (line-in / interfaz)</option>
+              <option value="simulate">Simulador</option>
+            </select>
+          </label>
+
+          <label class="field"><span>Perfil</span>
+            <select id="preset">
+              <option value="line_in">Line-in</option>
+              <option value="instrument_usb">Interfaz USB / instrumento</option>
+              <option value="manual">Manual</option>
+            </select>
+          </label>
+
+          <label class="field"><span>Dispositivo</span><select id="device"><option value="">Predeterminado</option></select></label>
+
+          <div class="row">
+            <label class="field"><span>Sample rate</span>
+              <select id="samplerate">
+                <option value="48000">48 kHz</option>
+                <option value="44100">44.1 kHz</option>
+                <option value="96000">96 kHz</option>
+              </select>
+            </label>
+            <label class="field"><span>Canal</span>
+              <select id="channel">
+                <option value="0">Canal 0</option>
+                <option value="1">Canal 1</option>
+                <option value="mix">Mezclar</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field"><span>Ganancia: <b id="gain-val">0</b> dB</span>
+            <input id="gain" type="range" min="-24" max="48" step="1" value="0">
+          </label>
+
+          <div class="row">
+            <label class="field"><span>High-pass: <b id="hp-val">0</b> Hz</span>
+              <input id="highpass" type="range" min="0" max="200" step="1" value="0">
+            </label>
+            <label class="field"><span>Notch</span>
+              <select id="notch"><option value="0">Off</option><option value="50">50 Hz</option><option value="60">60 Hz</option></select>
+            </label>
+          </div>
+
+          <div class="row">
+            <label class="field"><span>Gate: <b id="gate-val">12</b> dB</span>
+              <input id="gate-margin" type="range" min="0" max="40" step="1" value="12">
+            </label>
+            <label class="field"><span>Frame: <b id="frame-val">50</b> ms</span>
+              <input id="frame-ms" type="range" min="20" max="200" step="1" value="50">
+            </label>
+          </div>
+
+          <div class="row">
+            <label class="field"><span>A4: <b id="a4-val">440</b> Hz</span>
+              <input id="a4" type="range" min="400" max="460" step="1" value="440">
+            </label>
+            <label class="field"><span>Confianza mín.</span>
+              <input id="min-confidence" type="range" min="0" max="1" step="0.01" value="0.35">
+            </label>
+          </div>
+
+          <div class="row">
+            <label class="field"><span>Hold: <b id="hold-val">120</b> ms</span>
+              <input id="hold-ms" type="range" min="0" max="2000" step="10" value="120">
+            </label>
+            <label class="field"><span>Confirmar frames</span>
+              <input id="confirm-frames" type="number" min="1" max="10" step="1" value="2">
+            </label>
+          </div>
+
+          <div class="button-row">
+            <button id="calibrate" class="btn">Calibrar silencio</button>
+            <button id="simulate-note" class="btn ghost">Nota de prueba</button>
+          </div>
+          <p id="input-status" class="hint">Cargando dispositivos...</p>
+          <p id="signal-status" class="hint">—</p>
+        </section>
+
+        <section class="panel">
+          <h2>Simulador</h2>
+          <p class="hint">Toca el piano o el teclado. Si estás en modo audio, la app cambia a Simulación para usarlo.</p>
+          <div id="piano" class="piano" aria-label="Piano simulado"></div>
+          <p class="hint kbd-hint">A W S E D F T G Y H U J K → Do4 Do#4 Re Re#4 Mi Fa Fa#4 Sol Sol#4 La La#4 Si Do5</p>
+        </section>
+
+        <section class="panel">
+          <details>
+            <summary>API y eventos</summary>
+            <p class="hint">SSE: <code>GET /api/stream</code> · TCP: <code>127.0.0.1:8766</code> (JSON Lines)</p>
+            <pre class="code">{"type":"note_on","midi":45,"name":"La2","freq":110.0,"cents":3.2,"velocity":0.7,"confidence":0.9}</pre>
+            <p class="hint">El núcleo está desacoplado de esta interfaz: también se usa como librería Python o por TCP desde cualquier motor.</p>
+          </details>
+        </section>
+      </aside>
+    </main>
+
+    <section class="panel log-panel">
+      <div class="canvas-head"><span>Eventos</span><span id="log-count">0</span></div>
+      <div id="log" class="log"></div>
+    </section>
+
+    <footer>GuitarScope · núcleo Python + visor web · eventos note_on/note_off con histérico y retriggers</footer>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+; Engine configuration file.
+; GuitarScope sandbox en Godot 4. El detector sigue en Python; este proyecto
+; solo consume eventos y añade un juego/loop distinto para comparar.
+
+config_version=5
+
+[application]
+
+config/name="GuitarScope Godot Sandbox"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[autoload]
+
+Backend="*res://scripts/backend_client.gd"
+
+[display]
+
+window/size/viewport_width=1100
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

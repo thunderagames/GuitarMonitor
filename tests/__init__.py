@@ -1,0 +1,1 @@
+"""Pruebas del núcleo de detección de notas."""
